@@ -1,0 +1,9 @@
+main_provider = "claude"
+main_model = "opus"
+main_effort = "high"
+claude_slots = ["sonnet","haiku"]
+gpt_slots = ["high"]
+debate_max_rounds = 2
+reviewers = 2
+critic_policy = "on-disagreement"
+study_cross_solve_rate = 0.5

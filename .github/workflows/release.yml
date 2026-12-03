@@ -1,0 +1,147 @@
+name: Windows release
+on:
+  push:
+    tags: ['v*']
+
+permissions: {}
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    permissions:
+      contents: read
+    runs-on: windows-latest
+    outputs:
+      artifact-id: ${{ steps.upload.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify release commit is on main
+        shell: pwsh
+        env:
+          FETCH_TOKEN: ${{ github.token }}
+        run: |
+          # Authenticate this fetch for private repositories without storing credentials.
+          $env:GIT_CONFIG_COUNT = '1'
+          $env:GIT_CONFIG_KEY_0 = "http.$env:GITHUB_SERVER_URL/.extraheader"
+          $auth = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes("x-access-token:$env:FETCH_TOKEN"))
+          $env:GIT_CONFIG_VALUE_0 = "AUTHORIZATION: basic $auth"
+          git fetch origin refs/heads/main:refs/remotes/origin/main
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          git merge-base --is-ancestor $env:GITHUB_SHA origin/main
+          if ($LASTEXITCODE -ne 0) { throw 'Release commit is not reachable from origin/main.' }
+      # The wf integration tests read the generated dist/ tree, which is not tracked.
+      - name: Render kit content for tests
+        run: cargo run --locked -p wf -- build
+      - name: Test workspace before packaging
+        shell: pwsh
+        run: |
+          if (!$env:CARGO_HOME) { $env:CARGO_HOME = Join-Path $env:USERPROFILE '.cargo' }
+          $env:RUSTUP_HOME = rustup show home
+          $env:USERPROFILE = (New-Item -ItemType Directory -Path "$env:RUNNER_TEMP/wf-test-profile").FullName
+          $env:HOME = $env:USERPROFILE
+          $env:WF_HOME = Join-Path $env:USERPROFILE '.wf'
+          cargo test --locked --workspace
+      - name: Build Windows executables
+        run: cargo build --release --locked --workspace
+      - name: Render kit content
+        run: .\target\release\wf.exe build
+      - name: Package and hash the Windows kit
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $tag = $env:GITHUB_REF_NAME
+          if ($tag -cnotmatch '^v[A-Za-z0-9._+-]*$') { throw 'Unsupported release tag for Windows asset names.' }
+          $bundle = New-Item -ItemType Directory -Path (Join-Path $env:RUNNER_TEMP 'wf-release')
+          $bin = New-Item -ItemType Directory -Path (Join-Path $bundle 'bin')
+          foreach ($name in 'wf','wf-harness','worker-panel-web') {
+            Copy-Item -LiteralPath "target/release/$name.exe" -Destination $bin
+          }
+          # Include the source definitions and adapters consumed by wf's renderer.
+          $paths = @('bridge','plugins/claude-worker-panel','dist','core','adapters','install.ps1','installer')
+          if (Test-Path -LiteralPath LICENSE) { $paths += 'LICENSE' }
+          foreach ($path in $paths) {
+            $destination = Join-Path $bundle $path
+            $null = [IO.Directory]::CreateDirectory((Split-Path -Parent $destination))
+            if ($path -eq 'bridge') {
+              robocopy bridge $destination /E /XD node_modules /NFL /NDL /NJH /NJS
+              if ($LASTEXITCODE -ge 8) { throw "Failed to stage bridge (robocopy $LASTEXITCODE)." }
+              $global:LASTEXITCODE = 0
+            } else {
+              Copy-Item -LiteralPath $path -Destination $destination -Recurse -Force
+            }
+          }
+          $assets = New-Item -ItemType Directory -Path (Join-Path $env:RUNNER_TEMP 'wf-assets')
+          $name = "agent-workflow-kit-$tag-windows-x64.zip"
+          $zip = Join-Path $assets $name
+          [IO.Compression.ZipFile]::CreateFromDirectory($bundle.FullName, $zip)
+          $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $zip).Hash.ToLowerInvariant()
+          [IO.File]::WriteAllText((Join-Path $assets 'SHA256SUMS'), "$hash  $name`n", [Text.Encoding]::ASCII)
+      - name: Upload release assets
+        id: upload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-release-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/wf-assets/
+          if-no-files-found: error
+          compression-level: 0
+
+  attest:
+    if: ${{ !github.event.repository.private }}
+    needs: build
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download release assets
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.build.outputs.artifact-id }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/wf-assets
+      - name: Attest the archive and checksum manifest
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            ${{ runner.temp }}/wf-assets/*.zip
+            ${{ runner.temp }}/wf-assets/SHA256SUMS
+
+  publish:
+    needs: [build, attest]
+    if: ${{ !cancelled() && needs.build.result == 'success' && (needs.attest.result == 'success' || needs.attest.result == 'skipped') }}
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download release assets
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.build.outputs.artifact-id }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/wf-assets
+      - name: Verify the release archive checksum
+        working-directory: ${{ runner.temp }}/wf-assets
+        shell: bash
+        run: |
+          checked=$(sha256sum --check --strict SHA256SUMS)
+          [[ "$checked" == "agent-workflow-kit-$GITHUB_REF_NAME-windows-x64.zip: OK" ]]
+      - name: Create release
+        working-directory: ${{ runner.temp }}/wf-assets
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="$GITHUB_REF_NAME"
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json tagName >/dev/null; then
+            echo "Release $tag already exists." >&2
+            exit 1
+          fi
+          gh release create "$tag" "agent-workflow-kit-$tag-windows-x64.zip" SHA256SUMS \
+            --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes

@@ -1,0 +1,22 @@
+{
+  "description": "Workflow skills and the worker panel mod for Claude Code.",
+  "name": "agent-workflow-kit",
+  "owner": {
+    "name": "agent-workflow-kit contributors"
+  },
+  "plugins": [
+    {
+      "category": "productivity",
+      "description": "General workflow rules and a skill for opening the worker panel.",
+      "name": "agent-workflow-kit",
+      "source": "./marketplace/claude/agent-workflow-kit"
+    },
+    {
+      "category": "productivity",
+      "description": "Side panel for per-session worker slots, traits and presets.",
+      "name": "worker-panel",
+      "source": "./plugins/claude-worker-panel"
+    }
+  ],
+  "version": "0.1.0"
+}

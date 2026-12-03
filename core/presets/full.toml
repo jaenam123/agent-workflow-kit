@@ -1,0 +1,11 @@
+main_provider = "claude"
+main_model = "opus"
+main_effort = "high"
+claude_slots = ["sonnet","haiku","opus"]
+gpt_slots = ["mid"]
+debate_max_rounds = 3
+reviewers = 2
+critic_policy = "on-disagreement"
+study_cross_solve_rate = 0.5
+# Assumes a main model with a 1M-token context window.
+auto_compact_window = 700000

@@ -1,0 +1,9 @@
+{
+  "name": "worker-panel",
+  "version": "0.1.0",
+  "description": "Side panel that sets the main Claude model, Claude subagent slots and GPT (Codex) worker slots per session, with presets",
+  "author": {
+    "name": "agent-workflow-kit contributors"
+  },
+  "types": "./types/index.d.ts"
+}

@@ -1,0 +1,16 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "description": "General workflow rules and a skill for opening the worker panel.",
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "category": "Productivity",
+        "developerName": "agent-workflow-kit contributors",
+        "displayName": "Agent Workflow Kit",
+        "shortDescription": "General workflow rules and a skill for opening the worker panel."
+      }
+    }
+  },
+  "name": "agent-workflow-kit",
+  "version": "0.1.0"
+}

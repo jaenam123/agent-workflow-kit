@@ -1,0 +1,12 @@
+{
+  "bridge": {
+    "allowed_roots": [],
+    "allow_sensitive_files": false,
+    "claude_workers": false
+  },
+  "claude": {
+    "claude_workers_allow_project_settings": false,
+    "claude_fetch_domains": [],
+    "//config_dir": "Optional absolute path. When set, Claude workers get CLAUDE_CONFIG_DIR=<config_dir> and Read is denied there. Omit it to inherit the scheduler's CLAUDE_CONFIG_DIR."
+  }
+}

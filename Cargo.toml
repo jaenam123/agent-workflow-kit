@@ -1,0 +1,7 @@
+[workspace]
+members = [
+    "crates/wf",
+    "crates/wf-harness",
+    "crates/worker-panel-web",
+]
+resolver = "2"

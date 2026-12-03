@@ -1,0 +1,8 @@
+{
+  "author": {
+    "name": "agent-workflow-kit contributors"
+  },
+  "description": "General workflow rules and a skill for opening the worker panel.",
+  "name": "agent-workflow-kit",
+  "version": "0.1.0"
+}

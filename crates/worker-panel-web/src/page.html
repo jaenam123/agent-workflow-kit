@@ -1,0 +1,462 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>워커 패널 설정</title>
+<style>
+:root{color-scheme:light;--ink:#171717;--muted:#505050;--paper:#fff;--canvas:#f4f4f4;--surface:#fafafa;--hover:#e9e9e9;--line:#bdbdbd;--control:#767676;--focus:#215bb2;--strong-hover:#393939}
+@media(prefers-color-scheme:dark){
+ :root{color-scheme:dark;--ink:#f0f0f0;--muted:#bfc5cf;--paper:#22252a;--canvas:#181a1e;--surface:#2b2e34;--hover:#373c44;--line:#515760;--control:#858e9b;--focus:#a1c6ff;--strong-hover:#d1d8e2}
+}
+*{box-sizing:border-box}body{margin:0;background:var(--canvas);color:var(--ink);font:15px/1.5 system-ui,-apple-system,sans-serif}
+main{max-width:1000px;margin:auto;padding:28px 20px 100px}header{display:flex;align-items:baseline;justify-content:space-between;gap:12px}h1{font-size:27px;margin:0}h2{font-size:18px;margin:0}p{color:var(--muted)}.eyebrow{font-size:12px;letter-spacing:.1em;margin:0 0 4px}
+section{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:20px;margin-top:16px}label{min-width:0;max-width:100%;display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--ink)}select,button{font:inherit;border:1px solid var(--control);border-radius:6px;background:var(--paper);color:var(--ink);padding:10px;min-height:42px}select{width:100%;min-width:0}button{cursor:pointer}button:hover:enabled{background:var(--hover)}button:disabled{cursor:default;opacity:.45}button.primary{background:var(--ink);color:var(--paper);border-color:var(--ink)}button.primary:hover:enabled{background:var(--strong-hover)}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.section-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px}.count{display:flex;align-items:center;gap:12px}.count button{width:42px}.count output{min-width:2ch;text-align:center;font-variant-numeric:tabular-nums}.fields{display:grid;grid-template-columns:1.3fr 1fr 1.4fr auto;gap:12px;align-items:end}.main-fields{grid-template-columns:1.3fr 1fr auto;margin-top:14px}.slot{border-top:1px solid var(--line);padding:14px 0 0;margin-top:14px}.slot-title{font-size:13px;font-weight:600;margin-bottom:10px}.check{flex-direction:row;align-items:center;min-height:42px;white-space:nowrap}.check input{width:18px;height:18px;accent-color:var(--ink)}[hidden]{display:none!important}.empty{font-size:13px;color:var(--muted);margin:0}.footer{position:sticky;bottom:0;background:var(--canvas);border-top:1px solid var(--control);padding:16px 0;margin-top:20px;display:flex;align-items:center;gap:16px}.footer button{min-width:120px}.status{font-size:14px;overflow-wrap:anywhere}fieldset{border:0;padding:0;margin:0;min-width:0}#notice{min-height:22px;margin:12px 0 0;font-size:14px}#session{margin-top:8px}.pick{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:12px}.pick select{margin-top:8px}@media (max-width:640px){.pick{grid-template-columns:minmax(0,1fr)}}.hint{font-size:12px;margin:6px 0 0}
+@media(max-width:640px){main{padding:20px 12px 48px}header{display:block}section{padding:16px}.fields{grid-template-columns:repeat(2,minmax(0,1fr))}.main-fields{grid-template-columns:repeat(2,minmax(0,1fr))}.footer{align-items:flex-start}h1{font-size:24px}.section-head{flex-wrap:wrap}}
+main{overflow-wrap:anywhere}.row>label{flex:0 1 auto}.footer .status{min-width:0}
+.preset-layout{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:20px}
+#preset-main,#usage-panel{min-width:0}.preset-fields,.preset-slot{display:grid;gap:10px;margin:10px 0;align-items:end}
+.preset-fields{grid-template-columns:repeat(2,minmax(0,1fr))}.preset-slot{grid-template-columns:minmax(0,1fr) auto}
+.preset-group{margin:16px 0}.preset-group legend{font-weight:600;font-size:14px}
+#usage-panel .section-head{margin-bottom:8px}#usage-panel h3{font-size:16px;margin:0}
+#usage-refresh{font-size:13px;min-height:32px;padding:4px 10px}
+.usage-card{margin-top:8px;padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--surface);overflow-wrap:anywhere}
+.usage-card h4{margin:0;font-size:15px}.usage-card p{margin:3px 0;font-size:13px}
+.usage-badge{display:inline-block;margin-inline-start:6px;padding:0 6px;border:1px solid var(--control);border-radius:4px;color:var(--ink);font-size:12px}
+.usage-window{margin-top:10px;font-size:13px}.usage-window progress{display:block;width:100%;max-width:100%;height:8px;margin:4px 0;accent-color:var(--focus)}
+@media(max-width:640px){.preset-layout,.preset-fields{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body><main>
+<p id="registry-warning" role="alert" hidden></p>
+<header><div><p class="eyebrow">WORKER PANEL</p><h1>워커 패널 설정</h1></div><div class="row"><p>세션별 모델과 워커 자리 배치</p><button id="logout" type="button">로그아웃</button></div></header>
+<section><div class="section-head"><h2>세션</h2><button id="refresh" type="button">새로고침</button></div><div class="pick"><label for="project">프로젝트<select id="project" disabled><option value="*">전체</option></select></label><label for="session">작업할 세션<select id="session" disabled><option value="">세션 불러오는 중…</option></select></label></div><p class="hint">최근 Claude 세션과 Codex 설정 파일을 최신순으로 표시합니다.</p><p id="notice" role="status" aria-live="polite"></p></section>
+<section><h2>공통 프리셋</h2><div class="preset-layout"><div id="preset-main">
+<fieldset id="preset-controls" disabled><div class="row"><label>설치된 프리셋<select id="installed-presets"></select></label><button id="use-preset" type="button">프리셋 적용</button></div>
+<div id="preset-editor" hidden><div class="preset-fields">
+<label>메인 제공자<select id="preset-provider"><option value="claude">Claude</option><option value="gpt">GPT</option></select></label>
+<label>메인 모델<select id="preset-model"></select></label><label>메인 추론<select id="preset-effort"></select></label></div>
+<fieldset class="preset-group"><legend>Claude 자리</legend><div id="preset-claude-slots"></div><button id="preset-claude-add" type="button">Claude 자리 추가</button></fieldset>
+<fieldset class="preset-group"><legend>GPT 자리</legend><div id="preset-gpt-slots"></div><button id="preset-gpt-add" type="button">GPT 자리 추가</button></fieldset>
+<div class="row"><button id="preset-save" class="primary" type="button">저장</button><button id="preset-reset" type="button">기본값으로</button></div>
+</div><button id="preset-reset-all" type="button" disabled>수정값 전체 초기화</button></fieldset><p id="preset-status" class="status" role="status"></p></div>
+<aside id="usage-panel" aria-labelledby="usage-title"><div class="section-head"><h3 id="usage-title">AI 사용량</h3><button id="usage-refresh" type="button">새로고침</button></div>
+<p id="usage-status" class="hint" role="status">불러오는 중…</p><div id="usage-cards"></div></aside></div></section>
+<fieldset id="editor" disabled>
+<div id="slot-editor"><section id="main-section"><h2 id="main-heading">Claude 메인</h2><div id="main-fields" class="fields main-fields"></div></section>
+<section><div class="section-head"><h2>Claude 워커</h2><div class="count"><button id="claude-minus" type="button" aria-label="Claude 워커 줄이기">−</button><output id="claude-count" aria-live="polite">0</output><button id="claude-plus" type="button" aria-label="Claude 워커 늘리기">+</button></div></div><div id="claude-slots"></div></section>
+<section><div class="section-head"><h2>GPT 워커</h2><div class="count"><button id="gpt-minus" type="button" aria-label="GPT 워커 줄이기">−</button><output id="gpt-count" aria-live="polite">0</output><button id="gpt-plus" type="button" aria-label="GPT 워커 늘리기">+</button></div></div><div id="gpt-slots"></div></section>
+</div></fieldset>
+<div class="footer"><button id="apply" class="primary" type="button" disabled>적용</button><span id="status" class="status" role="status" aria-live="polite"></span></div>
+</main>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const modelOptions = {claude:[],gpt:[]};
+function preferred(kind,key){
+ const choices=modelOptions[kind];
+ return choices.find(([name])=>name===key)?.[0] ?? choices[0]?.[0];
+}
+const EFFORT = [['low','낮음 (low)'],['medium','보통 (medium)'],['high','높음 (high)'],['xhigh','매우 높음 (xhigh)'],['max','최대 (max)']];
+const TRAITS = [['auto','자동'],['debate-attack','토의 메인 공격'],['debate-defense','토의 메인 방어'],['impl-main','구현 메인'],['impl-sub','구현 서브'],['review-main','검토 메인'],['review-sub','검토 서브'],['research-main','조사 메인'],['research-sub','조사 서브']];
+const isCodex = id => id==='default'||id.startsWith('codex:');
+const editableSlots = id => id==='default'||id.startsWith('codex:t3-');
+const rowKey = row => row.codex?'codex:'+row.session_id:row.session_id;
+let settings = null, selected = '', generation = 0, busy = false, loading = false;
+function options(select, items, current) {
+ select.replaceChildren(...items.map(([value,text]) => { const option = document.createElement('option'); option.value=value; option.textContent=text; return option; }));
+ select.value=current;
+}
+function selectField(title, items, object, key) {
+ const label=document.createElement('label'), select=document.createElement('select');
+ label.append(document.createTextNode(title),select); options(select,items,object[key]);
+ if(key==='model' && !items.some(([value])=>value===object[key])){
+  const missing=document.createElement('option');
+  missing.value=object[key];missing.textContent=`${object[key]} (모델 목록에 없음 · 변경 필요)`;missing.disabled=true;
+  select.append(missing);select.value=object[key];
+ }
+ select.addEventListener('change',()=>{object[key]=select.value;markDirty();}); return label;
+}
+function fastField(object) {
+ const label=document.createElement('label'), input=document.createElement('input'); label.className='check'; input.type='checkbox'; input.checked=object.fast;
+ input.addEventListener('change',()=>{object.fast=input.checked;markDirty();}); label.append(input,document.createTextNode('Fast')); return label;
+}
+function plainSelect(title, items, current, onChange) {
+ const label=document.createElement('label'), select=document.createElement('select');
+ label.append(document.createTextNode(title),select); options(select,items,current);
+ select.addEventListener('change',()=>onChange(select.value)); return label;
+}
+function markDirty(){
+ if(!busy){controls();$('status').textContent='변경 사항을 적용해 주세요.';}
+}
+function controls(){
+ $('logout').disabled=busy; $('editor').disabled=!settings||busy||loading; $('editor').hidden=!settings&&!loading; $('apply').disabled=!settings||busy||loading||(isCodex(selected)&&!editableSlots(selected)); $('session').disabled=busy||loading||!$('session').options.length||!$('session').value; $('project').disabled=busy||loading||!sessionRows.length; $('refresh').disabled=busy||loading;
+ for(const [kind,max] of [['claude',6],['gpt',8]]){const count=settings?settings[kind].length:0;$(kind+'-minus').disabled=count===0;$(kind+'-plus').disabled=count===max||!modelOptions[kind].length;}
+}
+function render(){
+ if(!settings){controls();return;}
+ const template=editableSlots(selected);
+ $('slot-editor').hidden=isCodex(selected)&&!template;
+ if($('slot-editor').hidden){controls();return;}
+ // T3 threads and the default template behind them pick their main in T3's own model picker,
+ // so only Claude sessions show the main card. A saved main is kept as is.
+ $('main-section').hidden=template;
+ const mainModels=template?[...new Map([...modelOptions.gpt,...modelOptions.claude])]:modelOptions.claude;
+ $('main-fields').replaceChildren(selectField('모델',mainModels,settings.main,'model'),selectField('추론 강도',EFFORT,settings.main,'effort'),fastField(settings.main));
+ for(const kind of ['claude','gpt']){
+  const container=$(kind+'-slots');container.replaceChildren();$(kind+'-count').textContent=settings[kind].length;
+  settings[kind].forEach((slot,index)=>{
+   const row=document.createElement('div'), title=document.createElement('div'), fields=document.createElement('div');row.className='slot';title.className='slot-title';fields.className='fields';title.textContent=`${kind==='gpt'?'GPT':'Claude'} 워커 ${index+1}`;
+   fields.append(selectField('모델',modelOptions[kind],slot,'model'),selectField('추론 강도',EFFORT,slot,'effort'),selectField('특성',TRAITS,slot,'trait'));
+   if(kind==='gpt') fields.append(fastField(slot));row.append(title,fields);container.append(row);
+  });
+  if(!settings[kind].length){const empty=document.createElement('p');empty.className='empty';empty.textContent='배치된 워커가 없습니다.';container.append(empty);}
+ }
+ controls();
+}
+async function api(path,init={},timeout=8000,redirectOn401=true){
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),timeout);
+ try{
+  const response=await fetch(path,{...init,credentials:'same-origin',cache:'no-store',signal:controller.signal});
+  if(response.status===401){
+   if(redirectOn401)location.assign('/login');
+   throw Object.assign(new Error('로그인이 필요합니다.'),{status:401});
+  }
+  const data=await response.json();
+  if(response.status===409 && data.superseded===true)return data;
+  if(!response.ok)throw new Error(`요청 실패 (${response.status}): ${data.error||'오류'}`);return data;
+ }catch(error){if(error.name==='AbortError')throw new Error('서버 응답 시간이 초과되었습니다.');throw error;}
+ finally{clearTimeout(timer);}
+}
+const sessionPath=id=>id.startsWith('codex:')?'/api/codex-sessions/'+encodeURIComponent(id.slice(6)):'/api/sessions/'+encodeURIComponent(id);
+// The app lists sessions the mod has not mirrored yet (open since before it last changed, or never opened
+// since): their settings are unknown until the session runs on the PC once more.
+const NO_STATE='이 세션은 아직 워커 패널 정보가 없습니다. PC에서 이 세션을 한 번 열면(열려 있던 세션이면 앱을 다시 시작한 뒤) 설정할 수 있습니다.';
+async function loadSession(id){
+ const row=sessionRows.find(item=>rowKey(item)===id);
+ if(row&&row.has_state===false){generation++;selected=id;settings=null;loading=false;$('status').textContent='';$('notice').textContent=NO_STATE;controls();return;}
+ const turn=++generation;selected=id;settings=null;loading=true;$('status').textContent='';$('notice').textContent='설정 불러오는 중…';controls();
+ try{
+  const data=await api(sessionPath(id));if(turn!==generation)return;
+  if(isCodex(id)){
+   settings={...data,main:data.main||{},claude:data.claude_slots||[],gpt:data.gpt_slots||[]};
+   render();
+   $('notice').textContent=id.startsWith('codex:t3-')?'Edit worker settings for this T3 thread.':id==='default'?'새 T3 스레드가 처음 시작할 때 복사할 기본값을 설정하세요. 이미 만든 스레드는 각자의 설정을 유지합니다. (panel-default 세션에는 복사 없이 실시간으로 적용됩니다.)':'이 세션의 워커 자리는 Codex에서 설정하세요.';
+   return;
+  }
+  loadMirror(data);$('notice').textContent=data.pending_nonce?'이전에 보낸 요청이 적용 대기 중입니다. 새로고침으로 상태를 확인해 주세요.':'설정을 확인하고 적용해 주세요.';
+ }
+ catch(error){if(turn===generation)$('notice').textContent=error.message;}
+ finally{if(turn===generation){loading=false;controls();}}
+}
+function loadMirror(data){
+ settings=requestSettings(data.settings);
+ render();
+}
+// Sessions are picked by project first. Mirrors written before the project field carry it in the label ("folder · name").
+let sessionRows=[];
+const projectOf=item=>typeof item.project==='string'?item.project:(item.label.includes(' · ')?item.label.split(' · ')[0]:'');
+const projectName=project=>project||'폴더 없음';
+function sessionText(item){
+ const project=projectOf(item);let name=item.label;
+ if(!item.updated_at)return name;
+ if(project&&name===project)name='이름 없음';else if(project&&name.startsWith(project+' · '))name=name.slice(project.length+3);
+ const date=new Date(item.updated_at);const when=Number.isNaN(date.getTime())?item.updated_at:date.toLocaleString('ko-KR');
+ const marks=item.has_state===false?' · 설정 정보 없음':'';
+ if(item.codex)return `${name} · ${when}`;
+ return `${name} · ${item.session_id.slice(0,8)} · ${when}${marks}`;
+}
+// The filter the user chose (kept across refreshes and visits), not the selected session's project.
+let projectChoice=(()=>{try{const saved=localStorage.getItem('wpw-project');return saved===null?'*':saved;}catch{return '*';}})();
+function fillProjects(want){
+ // Newest first: the list arrives newest first, so the first sighting of a project is its latest session.
+ const counts=new Map();for(const item of sessionRows){const p=projectOf(item);counts.set(p,(counts.get(p)||0)+1);}
+ const select=$('project');select.replaceChildren();
+ const all=document.createElement('option');all.value='*';all.textContent=`전체 (${sessionRows.length})`;select.append(all);
+ for(const [project,count] of counts){const option=document.createElement('option');option.value=project;option.textContent=`${projectName(project)} (${count})`;select.append(option);}
+ select.value=want!==null&&(want==='*'||counts.has(want))?want:'*';
+}
+function fillSessions(previous){
+ const project=$('project').value;const rows=sessionRows.filter(item=>project==='*'||projectOf(item)===project);
+ $('session').replaceChildren();
+ for(const item of rows){const option=document.createElement('option');option.value=rowKey(item);option.textContent=project==='*'?`${projectName(projectOf(item))} · ${sessionText(item)}`:sessionText(item);$('session').append(option);}
+ const template=document.createElement('option');template.value='default';template.textContent='default · 새 T3 스레드 기본값 (panel-default 실시간 적용)';$('session').append(template);
+ $('session').value=previous==='default'||rows.some(item=>rowKey(item)===previous)?previous:(rows[0]?rowKey(rows[0]):'default');
+ return $('session').value;
+}
+const linkedSession=new URLSearchParams(location.hash.slice(1)).get('session');
+async function refresh(){
+ let previous=selected;loading=true;settings=null;controls();$('notice').textContent='세션 불러오는 중…';
+ try{
+  const [rows,models]=await Promise.all([api('/api/sessions'),api('/api/models')]);
+  sessionRows=rows;
+  if(linkedSession==='default'&&!previous)previous='default';
+  if(/^[A-Za-z0-9-]{8,64}$/.test(linkedSession||'')){
+   const t3=linkedSession.startsWith('t3-');
+   let row=rows.find(item=>item.session_id===linkedSession&&item.codex);
+   if(!t3)row=rows.find(item=>item.session_id===linkedSession&&!item.codex)||row;
+   if(!row){
+    row={session_id:linkedSession,codex:t3,has_state:t3,project:'',label:t3?'T3 thread '+linkedSession.slice(3,11):linkedSession};
+    rows.push(row);
+   }
+   if(!previous){
+    previous=rowKey(row);
+    if(projectChoice!=='*'&&projectChoice!==projectOf(row))projectChoice='*';
+   }
+  }
+  $('registry-warning').textContent=models.warning||'';
+  $('registry-warning').hidden=!models.warning;
+  for(const kind of ['claude','gpt'])modelOptions[kind]=Object.entries(models[kind]).map(([key,id])=>[key,`${key} (${id})`]);
+  fillProjects(projectChoice);
+  await loadSession(fillSessions(previous));
+ }catch(error){$('notice').textContent=error.message;}
+ finally{loading=false;controls();}
+}
+for(const [kind,max] of [['claude',6],['gpt',8]]){
+ $(kind+'-minus').addEventListener('click',()=>{if(settings[kind].length)settings[kind].pop();render();markDirty();});
+ $(kind+'-plus').addEventListener('click',()=>{if(settings[kind].length<max)settings[kind].push(kind==='claude'?{model:preferred(kind,'sonnet'),effort:'high',trait:'auto'}:{model:preferred(kind,'high'),effort:'high',fast:false,trait:'auto'});render();markDirty();});
+}
+$('session').addEventListener('change',()=>loadSession($('session').value));
+$('project').addEventListener('change',()=>{
+ projectChoice=$('project').value;try{localStorage.setItem('wpw-project',projectChoice);}catch{}
+ const id=fillSessions(selected);if(id&&id!==selected)loadSession(id);else controls();
+});$('refresh').addEventListener('click',refresh);
+function showApplied(state){
+ const failed=typeof state.apply_error==='string';
+ $('status').textContent=failed ? ('적용 오류: '+state.apply_error) : '적용됨';
+ $('notice').textContent=failed ? '세션에서 설정을 적용하지 못했습니다.' : '세션에서 설정 적용을 확인했습니다.';
+}
+$('logout').addEventListener('click',async()=>{
+ busy=true;controls();
+ try{await api('/logout',{method:'POST',headers:{'Content-Type':'application/json','X-WPW':'1'},body:'{}'});settings=null;selected='';generation++;location.assign('/login');}
+ catch(error){$('status').textContent=error.message;}
+ finally{busy=false;controls();}
+});
+function showSuperseded(){
+ $('status').textContent='다른 요청으로 대체됨';
+ $('notice').textContent='이 세션에 더 최근의 요청이 있습니다.';
+}
+function requestSettings({main,claude,gpt}){
+ return {mode:'general',workflow:'revision',main,claude,gpt};
+}
+function codexRequest(){
+ return {mode:'general',workflow:'revision',main:settings.main,claude_slots:settings.claude,gpt_slots:settings.gpt};
+}
+$('apply').addEventListener('click',()=>{
+ if(!settings||busy||(isCodex(selected)&&!editableSlots(selected)))return;
+ return sendRequest(isCodex(selected)?codexRequest():requestSettings(settings));
+});
+async function sendRequest(body){
+ busy=true;controls();$('status').textContent='전송 중…';
+ const id=selected;
+ try{
+  const result=await api(sessionPath(id),{method:'POST',headers:{'Content-Type':'application/json','X-WPW':'1'},body:JSON.stringify(body)});
+  if(isCodex(id)){$('status').textContent=id==='default'?'새 T3 스레드 기본값을 저장했습니다. panel-default 세션에는 다음 작업부터 바로 적용됩니다.':'Codex 세션 설정을 저장했습니다.';return;}
+  if(result.superseded){
+   showSuperseded();
+   return;
+  }
+  $('status').textContent='대기 중…';const deadline=Date.now()+30000;
+  while(Date.now()<deadline){
+   await new Promise(resolve=>setTimeout(resolve,Math.min(2000,deadline-Date.now())));
+   const remaining=deadline-Date.now();if(remaining<=0)break;
+   try{
+    const state=await api(sessionPath(id),{},Math.min(remaining,1800));
+    if(state.applied_nonce===result.nonce){showApplied(state);return;}
+    if(state.inbox_nonce && state.inbox_nonce!==result.nonce){
+     showSuperseded();return;
+    }
+   }
+   catch(error){$('notice').textContent=error.message;}
+  }
+  $('status').textContent='세션이 응답하지 않음';$('notice').textContent='세션이 닫혀 있을 수 있습니다. 설정 요청은 보관되며, 다시 열면 적용될 수 있습니다.';
+ }catch(error){$('status').textContent=error.message;$('notice').textContent='전송 결과가 불확실하면 새로고침으로 대기 상태를 확인해 주세요.';}
+ finally{busy=false;controls();}
+}
+let presetCatalog, presetDraft, draftName, presetDirty=false;
+const presetName=()=>$('installed-presets').value;
+function aliasChoices(provider,current){
+ const choices=Object.entries(presetCatalog.models[provider]).map(([alias,id])=>[alias,`${alias} (${id})`]);
+ if(current && !choices.some(([alias])=>alias===current))choices.push([current,current+' (모델 목록에 없음 · 변경 필요)']);
+ return choices;
+}
+function renderPresetSlots(provider){
+ const slots=presetDraft[provider+'_slots'], title=provider==='claude'?'Claude':'GPT';
+ const rows=slots.map((alias,index)=>{
+  const row=document.createElement('div'), remove=document.createElement('button');
+  row.className='preset-slot';remove.type='button';remove.textContent='삭제';
+  remove.setAttribute('aria-label',title+' 자리 '+(index+1)+' 삭제');
+  remove.addEventListener('click',()=>{slots.splice(index,1);presetDirty=true;renderPresetSlots(provider);});
+  row.append(plainSelect(title+' 자리 '+(index+1),aliasChoices(provider,alias),alias,value=>{slots[index]=value;presetDirty=true;}),remove);
+  return row;
+ });
+ $('preset-'+provider+'-slots').replaceChildren(...rows);
+ $('preset-'+provider+'-add').disabled=slots.length>=6||!aliasChoices(provider).length;
+}
+function showPreset(message=''){
+ const details=presetCatalog.presets?.[presetName()], preset=details?.effective;
+ draftName=presetName();presetDirty=false;
+ $('preset-editor').hidden=!preset;
+ $('use-preset').disabled=!preset;
+ $('installed-presets').disabled=!presetCatalog.names.length;
+ $('preset-reset').disabled=!(details?.overridden||details?.warning);
+ $('preset-reset-all').disabled=!presetCatalog.warning&&!Object.values(presetCatalog.presets||{}).some(p=>p.overridden||p.warning);
+ if(preset){
+  presetDraft={main_provider:preset.main_provider,main_model:preset.main_model,main_effort:preset.main_effort,
+   claude_slots:[...preset.claude_slots],gpt_slots:[...preset.gpt_slots]};
+  $('preset-provider').value=preset.main_provider;
+  options($('preset-model'),aliasChoices(preset.main_provider,preset.main_model),preset.main_model);
+  options($('preset-effort'),EFFORT,preset.main_effort);
+  renderPresetSlots('claude');renderPresetSlots('gpt');
+ }
+ const status=message||(presetCatalog.selected?'현재 프리셋: '+presetCatalog.selected:'');
+ const warnings=Object.entries(presetCatalog.presets||{}).filter(([,entry])=>!entry.installed)
+  .map(([name])=>name+' 프리셋이 더 이상 설치되어 있지 않습니다.');
+ for(const warning of [presetCatalog.warning,details?.warning]){
+  if(warning&&!status.includes(warning))warnings.push(warning);
+ }
+ $('preset-status').textContent=[status,!presetCatalog.names.length?'설치된 프리셋이 없습니다.':'',...warnings].filter(Boolean).join(' ');
+}
+async function loadPresets(name,message){
+ presetCatalog=await api('/api/presets');
+ const {names,selected,presets}=presetCatalog;
+ const choice=names.includes(name)?name:names.includes(selected)?selected:names[0]||'';
+ options($('installed-presets'),names.map(n=>[n,presets?.[n]?.overridden?n+' (수정됨)':n]),choice);
+ showPreset(message);
+}
+$('installed-presets').addEventListener('change',()=>{
+ if(presetDirty&&!confirm('저장하지 않은 수정값을 버리고 다른 프리셋을 여시겠습니까?')){
+  $('installed-presets').value=draftName;
+  $('preset-status').textContent='프리셋 전환을 취소했습니다. 수정값을 유지합니다.';return;
+ }
+ showPreset();
+});
+$('preset-provider').addEventListener('change',()=>{
+ const provider=$('preset-provider').value, choices=aliasChoices(provider);
+ presetDirty=true;presetDraft.main_provider=provider;presetDraft.main_model=choices[0]?.[0]||'';
+ options($('preset-model'),choices,presetDraft.main_model);
+});
+$('preset-model').addEventListener('change',()=>{presetDraft.main_model=$('preset-model').value;presetDirty=true;});
+$('preset-effort').addEventListener('change',()=>{presetDraft.main_effort=$('preset-effort').value;presetDirty=true;});
+for(const provider of ['claude','gpt']){
+ $('preset-'+provider+'-add').addEventListener('click',()=>{
+  const alias=aliasChoices(provider)[0]?.[0], slots=presetDraft[provider+'_slots'];
+  if(alias&&slots.length<6){slots.push(alias);presetDirty=true;renderPresetSlots(provider);}
+ });
+}
+async function writePreset(action){
+ const name=presetName(), controls=$('preset-controls');
+ if((!name&&action!=='reset_all')||controls.disabled)return;
+ if(action==='reset_all'&&!confirm('모든 프리셋의 저장된 수정값을 삭제하시겠습니까?')){
+  $('preset-status').textContent='수정값 전체 초기화를 취소했습니다.';return;
+ }
+ const saveFirst=action==='apply'&&presetDirty;
+ if(saveFirst&&!confirm('수정값을 먼저 저장하고 프리셋을 적용하시겠습니까?')){
+  $('preset-status').textContent='프리셋 적용을 취소했습니다. 수정값을 유지합니다.';return;
+ }
+ const post=(url,body)=>api(url,{method:'POST',headers:{'Content-Type':'application/json','X-WPW':'1'},body:JSON.stringify(body)});
+ controls.disabled=true;
+ try{
+  if(saveFirst){
+   await post('/api/presets/models',{name,...presetDraft});
+   await loadPresets(name);
+  }
+  if(action==='apply'){
+   const result=await post('/api/presets',{name});
+   presetCatalog.selected=name;
+   showPreset(['현재 프리셋: '+name,result.warning].filter(Boolean).join(' '));
+  }else{
+   const body=action==='reset_all'?{reset_all:true}:action==='reset'?{name,reset:true}:{name,...presetDraft};
+   const result=await post('/api/presets/models',body);
+   const message=action==='reset_all'?'모든 수정값을 삭제했습니다. 현재 선택을 갱신하려면 프리셋을 적용하세요.':action==='reset'?'기본값으로 복원했습니다.':'저장했습니다.';
+   await loadPresets(name,[message,result.reapplied?'현재 프리셋에 다시 적용했습니다.':'',result.warning].filter(Boolean).join(' '));
+  }
+ }catch(error){$('preset-status').textContent=error.message;}
+ finally{controls.disabled=false;}
+}
+$('use-preset').addEventListener('click',()=>writePreset('apply'));
+$('preset-save').addEventListener('click',()=>writePreset('save'));
+$('preset-reset').addEventListener('click',()=>writePreset('reset'));
+$('preset-reset-all').addEventListener('click',()=>writePreset('reset_all'));
+loadPresets().then(()=>{$('preset-controls').disabled=false;}).catch(error=>{$('preset-status').textContent=error.message;});
+const usageSources={t3:'T3 Code 기준','codex-rollout':'Codex 기록 기준','claude-cache':'Claude Code 캐시 기준'};
+const usageReasons={
+ probeFailed:'T3가 사용량을 가져오지 못했습니다.',
+ unsupported:'T3가 이 서비스의 사용량 조회를 지원하지 않습니다.',
+ notSignedIn:'T3에서 사용량을 조회하려면 로그인이 필요합니다.',
+ unknown:'알 수 없는 이유로 T3가 사용량을 가져오지 못했습니다.'
+};
+function usageText(tag,text){
+ const node=document.createElement(tag);node.textContent=text;return node;
+}
+function usageCard(provider,now){
+ const card=document.createElement('article');card.className='usage-card';
+ card.append(usageText('h4',provider.name));
+ const note=usageReasons[provider.note]??provider.note;
+ if(!provider.available){card.append(usageText('p',note));return card;}
+ const age=Math.max(0,Math.floor((now-Date.parse(provider.as_of))/60000));
+ const source=usageText('p',usageSources[provider.source]+' · '+(provider.source==='t3'?'값 변경 ':'')+(age?age+'분 전':'방금'));
+ if(provider.stale || now-Date.parse(provider.as_of)>30*60000){
+  const badge=usageText('span','오래된 값');badge.className='usage-badge';source.append(badge);
+ }
+ card.append(source);
+ if(note)card.append(usageText('p',note));
+ for(const window of provider.windows){
+  const row=document.createElement('div');row.className='usage-window';
+  row.append(usageText('strong',window.label));
+  const reset=new Date(window.resets_at);
+  if(window.expired || reset.getTime()<=now){
+   row.append(usageText('p','초기화됨 · 새 값 대기'));
+  }else{
+   const bar=document.createElement('progress');bar.max=100;bar.value=window.remaining_percent;
+   bar.setAttribute('aria-label',provider.name+' '+window.label+' 남은 사용량');
+   const pad=n=>String(n).padStart(2,'0');
+   const local=pad(reset.getMonth()+1)+'/'+pad(reset.getDate())+' '+pad(reset.getHours())+':'+pad(reset.getMinutes());
+   const percent=Number(window.remaining_percent.toFixed(1));
+   row.append(bar,usageText('p','남은 '+percent+'% · '+local+' 초기화'));
+  }
+  card.append(row);
+ }
+ return card;
+}
+let usageBusy=false, usageSessionExpired=false, usageTimer, usageExpiryTimer, usageProviders=[];
+function renderUsage(){
+ clearTimeout(usageExpiryTimer);
+ if(document.hidden)return;
+ const now=Date.now();
+ $('usage-cards').replaceChildren(...usageProviders.map(provider=>usageCard(provider,now)));
+ let nextReset=Infinity;
+ for(const provider of usageProviders){
+  for(const window of provider.windows){
+   const reset=Date.parse(window.resets_at);
+   if(!window.expired && reset>now)nextReset=Math.min(nextReset,reset);
+  }
+ }
+ // Polling renews distant readings. Repaint imminent resets even during a slow fetch.
+ if(nextReset-now<=120000)usageExpiryTimer=setTimeout(renderUsage,nextReset-now);
+}
+async function refreshUsage(background=false){
+ if(usageBusy || document.hidden || (background&&usageSessionExpired))return;
+ usageBusy=true;$('usage-refresh').disabled=true;
+ try{
+  const data=await api('/api/usage',{},8000,!background);
+  usageProviders=data.providers;renderUsage();
+  $('usage-status').textContent='';
+ }catch(error){
+  usageProviders=[];renderUsage();
+  if(background&&error.status===401){
+   usageSessionExpired=true;clearInterval(usageTimer);
+   $('usage-status').textContent='로그인이 만료되었습니다. 새로 고침하세요.';
+  }else $('usage-status').textContent='사용량을 불러올 수 없습니다.';
+ }finally{usageBusy=false;$('usage-refresh').disabled=false;}
+}
+function scheduleUsage(){
+ clearInterval(usageTimer);renderUsage();
+ if(!document.hidden&&!usageSessionExpired){refreshUsage(true);usageTimer=setInterval(()=>refreshUsage(true),60000);}
+}
+$('usage-refresh').addEventListener('click',()=>refreshUsage());
+document.addEventListener('visibilitychange',scheduleUsage);
+scheduleUsage();
+refresh();
+</script></body></html>

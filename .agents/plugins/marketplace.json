@@ -1,0 +1,20 @@
+{
+  "interface": {
+    "displayName": "Agent Workflow Kit"
+  },
+  "name": "agent-workflow-kit",
+  "plugins": [
+    {
+      "category": "Productivity",
+      "name": "agent-workflow-kit",
+      "policy": {
+        "authentication": "ON_INSTALL",
+        "installation": "AVAILABLE"
+      },
+      "source": {
+        "path": "./marketplace/codex/agent-workflow-kit",
+        "source": "local"
+      }
+    }
+  ]
+}

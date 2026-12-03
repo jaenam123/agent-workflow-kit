@@ -1,0 +1,12 @@
+{
+  "nonce": "sample-watchdog-1",
+  "requested_at": "2000-01-01T00:05:00Z",
+  "job_started_at": "2000-01-01T00:00:00Z",
+  "events_size": 0,
+  "verdict": "stalled",
+  "evidence": {
+    "commands": 0
+  },
+  "summary": "No progress in sample interval",
+  "snapshot": ""
+}

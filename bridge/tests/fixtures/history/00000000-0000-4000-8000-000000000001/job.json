@@ -1,0 +1,17 @@
+{
+  "id": "00000000-0000-4000-8000-000000000001",
+  "status": "completed",
+  "project_root": "sample",
+  "task": {
+    "task_id": "fixture",
+    "project": "example",
+    "mode": "read-only"
+  },
+  "report": {
+    "reported_status": "completed",
+    "summary": "Sample completed",
+    "artifacts": [],
+    "tests": [],
+    "unresolved_issues": []
+  }
+}

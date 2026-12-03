@@ -1,0 +1,12 @@
+# Model ids used by presets and generated agents. Edit to match what your subscription offers.
+# Claude Code accepts the aliases opus / sonnet / haiku (always the latest model of that tier).
+[claude]
+opus = "opus"
+sonnet = "sonnet"
+haiku = "haiku"
+
+# Codex model ids. Check `codex` for the models available on your plan.
+[gpt]
+high = "gpt-6.2-astra"
+mid = "gpt-6.2-sol"
+low = "gpt-6-luna"

@@ -1,0 +1,9 @@
+main_provider = "gpt"
+main_model = "high"
+main_effort = "high"
+claude_slots = []
+gpt_slots = ["mid","high"]
+debate_max_rounds = 1
+reviewers = 1
+critic_policy = "optional"
+study_cross_solve_rate = 0.25
